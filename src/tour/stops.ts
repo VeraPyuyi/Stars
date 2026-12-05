@@ -1,5 +1,9 @@
 import { BLACK_HOLE_PRESETS, PULSAR_PRESETS, STAR_PRESETS } from '../data/presets';
+import { checkBodies, formatReport, STAR_CAP, type BodyFile } from '../data/body';
+import schema from '../../schema/body.schema.json';
 import type { Preset } from '../types';
+
+export { STAR_CAP };
 
 export type StopKind = 'planet' | 'star' | 'pulsar' | 'blackhole' | 'belt';
 
@@ -125,17 +129,68 @@ const SHORT: Record<string, string> = {
   sgra: '人马座 A*', m87: 'M87*',
 };
 
-/**
+/*
  * Stars are drawn at their real size relative to the Sun (radius 1). The supergiants are
  * far bigger than the fly-by distance (Betelgeuse would swallow the orbit of Mars), so they
  * are drawn at STAR_CAP and passed at a proportionally larger distance: on screen they
  * look as a supergiant would from 2.2 of its own radii, filling the view.
  */
-export const STAR_CAP = 12;
 
-export const TOUR_STOPS: TourStop[] = RAW.map(([kind, preset, ly, extra]) => ({
+const BUILTIN: TourStop[] = RAW.map(([kind, preset, ly, extra]) => ({
   id: preset.id, short: SHORT[preset.id] ?? preset.name, kind, preset, ly, scale: 1, ...extra,
-})).map((s) => (s.radius ? { ...s, scale: Math.min(s.radius, STAR_CAP) } : s));
+}));
+
+/** Longest companion orbit on screen (s); the others keep their real period ratio. */
+const COMPANION_SECONDS = 26;
+
+const deg = (d: number) => (d * Math.PI) / 180;
+
+/** A community body (a file in bodies/) as a tour stop. */
+export function stopFromBody(b: BodyFile): TourStop {
+  const values: Record<string, number | string | boolean> = { ...b.params };
+  // The pulsar renderer takes log10 of the period in ms; contributors write the period itself.
+  if (b.kind === 'pulsar' && typeof values.periodMs === 'number') {
+    values.period = Math.log10(values.periodMs);
+    delete values.periodMs;
+  }
+  const preset: Preset = {
+    id: b.id, name: b.name, values, facts: b.facts, note: b.note,
+    view: b.inclination === undefined ? undefined : [0, Math.cos(deg(b.inclination)), Math.sin(deg(b.inclination))],
+  };
+  const longest = Math.max(0, ...(b.companions ?? []).map((c) => c.periodDays));
+  return {
+    id: b.id,
+    short: b.short ?? b.name,
+    kind: b.kind,
+    preset,
+    ly: b.distanceLy ?? (b.orbit!.au * AU_LY),
+    scale: b.kind === 'planet' ? b.scale! : 1,
+    radius: b.kind === 'star' ? b.radius : undefined,
+    orbit: b.orbit,
+    rotHours: b.rotationHours,
+    companions: b.companions?.map((c) => ({
+      name: c.name, r: c.orbitRadius, scale: c.scale,
+      seconds: COMPANION_SECONDS * (c.periodDays / longest),
+      values: { type: 'rocky', ...c.params },
+    })),
+  };
+}
+
+/** Every bodies/*.json, checked against the schema; invalid files are left out and reported. */
+function loadBodies(): TourStop[] {
+  const modules = import.meta.glob<unknown>('../../bodies/*.json', { eager: true, import: 'default' });
+  const files = Object.entries(modules).map(([file, data]) => ({ file: file.replace(/^(\.\.\/)+/, ''), data }))
+    .sort((a, b) => a.file.localeCompare(b.file));
+  const { bodies, reports } = checkBodies(files, schema, BUILTIN.map((s) => s.id));
+  for (const r of reports) console.error(`[Stars] 跳过无效的天体文件 ${formatReport(r)}`);
+  return bodies.map(stopFromBody);
+}
+
+/** The tour: built-in and community stops together, from the Sun outwards (stable for equal distances). */
+export const TOUR_STOPS: TourStop[] = [...BUILTIN, ...loadBodies()]
+  .map((s, n) => ({ s, n }))
+  .sort((a, b) => a.s.ly - b.s.ly || a.n - b.n)
+  .map(({ s }) => (s.radius ? { ...s, scale: Math.min(s.radius, STAR_CAP) } : s));
 
 /** Inside the solar system distances are given from the Sun in AU, outside from Earth in light years. */
 export function formatDistance(ly: number): string {
