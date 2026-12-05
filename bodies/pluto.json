@@ -1,0 +1,21 @@
+{
+  "$schema": "../schema/body.schema.json",
+  "id": "pluto",
+  "name": "冥王星 Pluto",
+  "short": "冥王星",
+  "kind": "planet",
+  "orbit": { "au": 39.48, "years": 247.9 },
+  "scale": 0.09,
+  "rotationHours": -153.3,
+  "params": { "type": "mercury", "seed": 23 },
+  "facts": [
+    ["半径", "1188 km（月球的 0.68 倍）"],
+    ["到太阳", "39.5 AU（近日点 29.7，远日点 49.3）"],
+    ["公转", "248 年，轨道倾角 17°"],
+    ["自转", "6.39 天，逆向"],
+    ["分类", "2006 年起为矮行星"]
+  ],
+  "note": "柯伊伯带里最有名的天体。2015 年新视野号飞掠时拍到了心形的斯普特尼克平原，那是一片缓慢对流的氮冰。这里用水星型外观示意，轨道画成与行星共面的圆。",
+  "author": "Stars",
+  "sources": ["https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html"]
+}

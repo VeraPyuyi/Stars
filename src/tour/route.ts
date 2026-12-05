@@ -15,7 +15,7 @@ export const STAR_PASS = orbitRadius(1);
 /**
  * Where each stop hangs in space and where the camera rests to look at it.
  * Positions are not to scale: the gap between two stops grows with the log of the
- * real distance between them. The route is nearly straight, outwards from the Sun,
+ * real distance between them. The route spirals outwards from the Sun (see layoutRoute),
  * and every object is passed on the same side, so the camera never has to wind round one.
  */
 export interface KindFrame {
@@ -58,45 +58,61 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** Inside the solar system: the Sun and everything orbiting it. */
 export const isSolar = (s: TourStop) => !!s.orbit || s.id === 'sun';
 
-/** Direction of the route out of the Sun (in the plane of the planets). */
-const OUT = new THREE.Vector3(Math.cos(-1.0), 0, Math.sin(-1.0));
+/** Direction of the Sun → Mercury leg, where the spiral starts (in the plane of the planets). */
+const START = -1.0;
+/** Angle between neighbouring bodies of the solar system, seen from the Sun (rad). */
+const SOLAR_STEP = 0.7;
+/** Pitch of the interstellar spiral: how steeply it winds outwards (0 = a circle, π/2 = straight out). */
+const PITCH = THREE.MathUtils.degToRad(25);
+/** Rise of the spiral per unit of route, so it never runs back over itself. */
+const RISE = 0.09;
+
+const horizontal = (v: THREE.Vector3) => Math.hypot(v.x, v.z);
 
 /**
- * The Sun at the origin and the planets (and the belt) on their orbits, lined up
- * along one direction out of the Sun, then the interstellar stops further out along
- * the same direction, with only a gentle drift up/down and sideways. The camera
- * rests a little before each object and off to its right, so flying on it simply
- * passes the object on its right-hand side and carries on straight ahead.
+ * The route winds outwards from the Sun in a spiral, so the tour is not a straight line:
+ * the planets (and the belt) sit on their orbits, each a further 40° round the Sun from
+ * the one before, and beyond the solar system the stops carry on round an open spiral
+ * that slowly rises. The gap between two stops still grows with the log of the real
+ * distance between them, and the order is still by distance. The turn is always to the
+ * left, so the inside of the spiral (the Sun's side) is on the right: the camera rests
+ * there, a little before each object, and every object is passed on the same side.
  */
 export function layoutRoute(stops: TourStop[]): Placement[] {
   const centers = stops.map(() => new THREE.Vector3());
-  const side0 = new THREE.Vector3().crossVectors(OUT, UP).normalize();
-  let k = 0, prev: TourStop | null = null, last = new THREE.Vector3();
+  let k = 0, prev: TourStop | null = null;
+  // Position along the spiral: angle round the axis, horizontal distance from it, height.
+  let theta = START, r = 0, y = 0;
   stops.forEach((s, i) => {
     if (s.orbit) {
-      // A few degrees apart from one another, so each planet is not hidden behind the last.
-      const a = (k++ % 2 === 0 ? 1 : -1) * 0.025;
-      centers[i].copy(OUT).applyAxisAngle(UP, a).multiplyScalar(orbitRadius(s.orbit.au));
+      theta = START + SOLAR_STEP * k++;
+      r = orbitRadius(s.orbit.au);
     } else if (s.id !== 'sun') {
       const p: TourStop = prev ?? s;
       const first = !prev || isSolar(p);
       const gap = (first ? 110 : 40 + frameOf(p).extent) + frameOf(s).extent
         + 30 * Math.log10(1 + Math.abs(s.ly - (first ? 0 : p.ly)));
-      const n = i * 1.7;
-      const dir = OUT.clone().addScaledVector(side0, 0.12 * Math.sin(n)).addScaledVector(UP, 0.08 * Math.sin(n * 0.6 + 1)).normalize();
-      centers[i].copy(last).addScaledVector(dir, gap);
+      // Step along the spiral: part outwards, part round (at the mean radius of the step).
+      const dr = gap * Math.sin(PITCH);
+      theta += (gap * Math.cos(PITCH)) / (r + dr / 2);
+      r += dr;
+      y += gap * RISE * (1 + 0.6 * Math.sin(i * 1.3));
     }
-    last = centers[i];
+    centers[i].set(Math.cos(theta) * r, y, Math.sin(theta) * r);
     prev = s;
   });
   return stops.map((stop, i) => {
     // Direction of travel at this stop, flattened onto the plane of the route.
-    const ahead = (centers[i + 1] ?? centers[i].clone().addScaledVector(OUT, 1)).clone().sub(centers[i - 1] ?? centers[i].clone().addScaledVector(OUT, -1));
+    const c = centers[i];
+    const ahead = (centers[i + 1] ?? c).clone().sub(centers[i - 1] ?? c);
     ahead.y = 0;
+    if (ahead.lengthSq() < 1e-9) ahead.set(Math.cos(START), 0, Math.sin(START));
     ahead.normalize();
-    const right = new THREE.Vector3().crossVectors(ahead, UP).normalize();
-    // Horizontal direction of the resting eye: mostly to the right, a little behind.
-    const h = right.multiplyScalar(0.88).addScaledVector(ahead, -0.48).normalize();
+    // Inside of the spiral (towards the Sun's axis); for the Sun itself, the right of the route.
+    const inward = horizontal(c) > 1e-6 ? new THREE.Vector3(-c.x, 0, -c.z).normalize()
+      : new THREE.Vector3().crossVectors(ahead, UP).normalize();
+    // Horizontal direction of the resting eye: on the inside, a little behind.
+    const h = inward.multiplyScalar(0.88).addScaledVector(ahead, -0.48).normalize();
     // Height above the object's equator: the preset's inclination where it matters (the
     // disc of a black hole, a pulsar's spin axis, Vega seen pole-on), limited to 60°.
     const presetEl = stop.preset.view ? Math.asin(new THREE.Vector3(...stop.preset.view).normalize().y) : null;

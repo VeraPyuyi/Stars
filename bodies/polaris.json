@@ -1,0 +1,25 @@
+{
+  "$schema": "../schema/body.schema.json",
+  "id": "polaris",
+  "name": "北极星 Polaris",
+  "short": "北极星",
+  "kind": "star",
+  "distanceLy": 433,
+  "radius": 46,
+  "inclination": 50,
+  "params": { "temp": 6000, "spots": 0.4, "gran": 0.6, "cell": 14, "spin": 0.02, "prom": false },
+  "facts": [
+    ["光谱型", "F7 Ib 黄超巨星"],
+    ["有效温度", "≈6000 K"],
+    ["半径", "≈46 R☉"],
+    ["质量", "≈5 M☉"],
+    ["距离", "≈430 光年（不确定约 10%）"],
+    ["变星类型", "经典造父变星，脉动周期 3.97 天"]
+  ],
+  "note": "离天球北极不到 1° 的亮星，几百年来一直用来辨认北方。它是离我们最近的造父变星，半径随脉动起伏；CHARA 干涉仪的图像显示表面有大块明暗斑。这里的自转轴倾角为示意取值。",
+  "author": "Stars",
+  "sources": [
+    "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=Polaris",
+    "Evans et al. 2024, CHARA 干涉成像与动力学质量"
+  ]
+}

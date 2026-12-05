@@ -1,0 +1,33 @@
+{
+  "$schema": "../schema/body.schema.json",
+  "id": "trappist-1",
+  "name": "TRAPPIST-1",
+  "kind": "star",
+  "distanceLy": 40.7,
+  "radius": 0.119,
+  "rotationHours": 79,
+  "params": { "temp": 2566, "spots": 0.8, "gran": 1, "cell": 30 },
+  "facts": [
+    ["光谱型", "M8 V 超冷红矮星"],
+    ["有效温度", "≈2570 K"],
+    ["半径", "0.119 R☉（比木星略大）"],
+    ["质量", "0.090 M☉"],
+    ["距离", "40.7 光年"],
+    ["已知行星", "7 颗类地大小行星，周期 1.5–18.8 天"]
+  ],
+  "note": "七颗行星都比水星离它的恒星还近，彼此之间形成一连串轨道共振。其中 e、f、g 位于宜居带。行星的轨道半径按真实比例缩放，周期比为真实值，但大小不按比例。",
+  "companions": [
+    { "name": "TRAPPIST-1 b", "orbitRadius": 0.63, "scale": 0.034, "periodDays": 1.511, "params": { "type": "venus" } },
+    { "name": "TRAPPIST-1 c", "orbitRadius": 0.87, "scale": 0.033, "periodDays": 2.422, "params": { "type": "venus", "seed": 5 } },
+    { "name": "TRAPPIST-1 d", "orbitRadius": 1.23, "scale": 0.024, "periodDays": 4.050, "params": { "type": "mars", "seed": 12 } },
+    { "name": "TRAPPIST-1 e", "orbitRadius": 1.61, "scale": 0.028, "periodDays": 6.101, "params": { "type": "rocky", "sea": 0.1, "cloud": 0.4, "seed": 31 } },
+    { "name": "TRAPPIST-1 f", "orbitRadius": 2.12, "scale": 0.031, "periodDays": 9.208, "params": { "type": "rocky", "sea": 0.25, "cloud": 0.7, "seed": 47 } },
+    { "name": "TRAPPIST-1 g", "orbitRadius": 2.58, "scale": 0.034, "periodDays": 12.352, "params": { "type": "rocky", "sea": 0.3, "cloud": 0.8, "seed": 58 } },
+    { "name": "TRAPPIST-1 h", "orbitRadius": 3.40, "scale": 0.023, "periodDays": 18.773, "params": { "type": "mercury", "seed": 77 } }
+  ],
+  "author": "Stars",
+  "sources": [
+    "Agol et al. 2021, Planetary Science Journal 2, 1",
+    "https://exoplanetarchive.ipac.caltech.edu/overview/TRAPPIST-1"
+  ]
+}
